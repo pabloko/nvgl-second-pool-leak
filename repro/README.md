@@ -75,7 +75,7 @@ Two more observations fit this:
 
 ## Why 581.80 behaves differently
 
-In 581.80 application threads that use OpenGL never get a pool: their thread-local pool pointer stays empty from start to exit. In 621.47 the driver's `malloc` goes to the pool by default.
+In 581.80 application threads that use OpenGL never get a pool: their thread-local pool pointer stays empty from start to exit. In 621.47 the driver's `malloc` goes to the pool by default. This changed in 610.47; see [analysis/README.md](../analysis/README.md).
 
 ## Recognising it in another program
 

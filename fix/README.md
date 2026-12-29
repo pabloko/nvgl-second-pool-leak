@@ -77,13 +77,30 @@ e8 ? ? ? ?       call DllMain         <- the only instruction that is changed
 
 | Driver | Call to `DllMain` | `DllMain` | Pool cleanup |
 |---|---|---|---|
-| 581.57, 581.80 *, 591.74 | no match | – | – |
+| 581.57 – 591.86 (581.80 *) | no match | – | – |
+| 595.71 | +0x109226e | +0xa3ba20 | +0xa97360 |
 | 595.79 | +0x109249e | +0xa3bad0 | +0xa97450 |
+| 595.97 | +0x10924fe | +0xa3bad0 | +0xa97450 |
+| 596.21 | +0x109250e | +0xa3bad0 | +0xa97450 |
+| 596.36 | +0x109270e | +0xa3bc60 | +0xa975e0 |
+| 596.49 | +0x109270e | +0xa3bc60 | +0xa975e0 |
+| 610.47 | +0x1099fbe | +0xa407d0 | +0xa9df60 |
 | 610.62 | +0x1099f8e | +0xa407a0 | +0xa9df30 |
+| 610.74 | +0x1099ece | +0xa40860 | +0xa9dde0 |
+| 610.88 | +0x109a07e | +0xa40820 | +0xa9ddf0 |
 | 616.56 | +0x107d5ce | +0xa22240 | +0xa7f2d0 |
+| 616.64 | +0x107d5ce | +0xa22240 | +0xa7f2d0 |
+| 616.92 | +0x107d77e | +0xa22240 | +0xa7f2d0 |
+| 617.14 | +0x107d7de | +0xa22240 | +0xa7f2d0 |
+| 617.42 | +0x107dace | +0xa22220 | +0xa7f2b0 |
+| 621.01 | +0x10a53ae | +0xa3ec30 | +0xa9bef0 |
+| 621.14 | +0x10a4fce | +0xa3ec30 | +0xa9bf00 |
+| 621.40 | +0x10ad0de | +0xa3ecc0 | +0xa9bf90 |
 | 621.47 * | +0x10aea7e | +0xa3ed70 | +0xa9c040 |
 
 \* tested version
+
+595.71 to 596.49 have the same structure, so the DLL installs there too. Their `malloc` uses the Windows heap, so there is no second pool to free, and the extra call returns at once. See [analysis/README.md](../analysis/README.md).
 
 ## `version.dll`
 

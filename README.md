@@ -11,16 +11,13 @@ Every thread that uses OpenGL and then exits leaves about **1.2 MB** of private 
 
 ## Driver versions
 
-| Driver | Thread pool is freed in | Result |
-|---|---|---|
-| 581.57, 591.74 | FLS callback | earlier design |
-| 581.80 * | FLS callback | no leak |
-| 595.79 | TLS callback, before `DllMain` | same exit order as 621.47 |
-| 610.62 | TLS callback, before `DllMain` | leak, seen in a crash dump |
-| 616.56 | TLS callback, before `DllMain` | same exit order as 621.47 |
-| 621.47 * | TLS callback, before `DllMain` | **leak** |
+| Driver | Thread's pool is freed in | Driver's `malloc` uses | Second pool |
+|---|---|---|---|
+| 581.57 – 591.86 (581.80 *) | FLS callback | Windows heap | no |
+| 595.71 – 596.49 | TLS callback | Windows heap | no |
+| **610.47 – 621.47** (621.47 *) | TLS callback | thread's pool | **yes** |
 
-\* tested version
+\* tested version. The other releases are classified from their code, 25 in total: [analysis/README.md](analysis/README.md). The crash dump described below is from 610.62.
 
 ## Steps to reproduce
 
@@ -43,7 +40,7 @@ It starts 300 threads one after another. Each creates a context, draws with 50 s
 The driver contains a copy of the mimalloc allocator, which gives each thread its own pool. When a thread exits:
 
 1. Windows calls the driver's **TLS callback**. It frees the thread's pool.
-2. Windows calls the driver's **`DllMain(DLL_THREAD_DETACH)`**. The driver allocates again on the same thread, so the allocator creates a **second pool**.
+2. Windows calls the driver's **`DllMain(DLL_THREAD_DETACH)`**. The driver allocates again on the same thread. Since 610.47 its `malloc` uses the pool, so the allocator creates a **second pool**.
 3. The thread is gone. The cleanup for it has already run, so the second pool stays until the process ends.
 
 On 621.47, 300 of 300 threads had no pool when `DllMain` started and had one when it returned. Calling the driver's own cleanup once more after `DllMain` brings the growth down to 0.0 – 0.2 KB per thread.
@@ -68,7 +65,7 @@ Any one of these would avoid the second pool:
 - free the thread's pool after the last allocation of `DLL_THREAD_DETACH`, or repeat the cleanup there;
 - avoid pool allocations on a thread whose pool has already been freed.
 
-The driver also has an internal switch that sends its `malloc` to the Windows heap instead of the pool. With the pool switched off in memory, growth on 621.47 was 15.7, then 0.1 KB per thread. The switch is read from the undocumented setting `0x20AFAFD7`, which NvAPI does not allow applications to write (`NVAPI_INVALID_USER_PRIVILEGE`, also as administrator).
+Up to 596.49 the driver's `malloc` used the Windows heap. Newer drivers still have an internal switch for that. With the pool switched off in memory, growth on 621.47 was 15.7, then 0.1 KB per thread. The switch is read from the undocumented setting `0x20AFAFD7`, which NvAPI does not allow applications to write (`NVAPI_INVALID_USER_PRIVILEGE`, also as administrator).
 
 ## Related reports
 
@@ -77,6 +74,7 @@ The driver also has an internal switch that sends its `malloc` to the Windows he
 ## Contents
 
 - [`repro/`](repro/README.md): stand-alone reproduction and details about the bug
+- [`analysis/`](analysis/README.md): comparison of 25 driver releases, and a script that checks a driver file
 - [`fix/`](fix/README.md): what has to change, how it is located in the driver, and the in-memory workaround
 - `bin/`: prebuilt programs (x64, Windows 10 and later, unsigned) with their checksums in `SHA256SUMS`
 
